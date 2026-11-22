@@ -14,8 +14,8 @@
       },
       "models": [
         {
-          "id": "Qwen3.6-35B-A3B-oQ6e-mtp",
-          "name": "Qwen3.6 35B-A3B oQ6e + MTP (oMLX)",
+          "id": "qwen3.6-35b-a3b-oQ6e-mtp",
+          "name": "Qwen3.6 35B-A3B oQ6e + MTP, quantized locally (oMLX)",
           "reasoning": true,
           "input": [
             "text",
@@ -42,6 +42,43 @@
               "top_p": 0.8,
               "presence_penalty": 1.5
             }
+          }
+        }
+      ]
+    },
+    "omlx-local": {
+      "name": "oMLX on this Mac",
+      "baseUrl": "http://127.0.0.1:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "PASTE-THE-KEY-FROM-THIS-MAC'S-OMLX-ADMIN-PAGE",
+      "compat": {
+        "supportsReasoningEffort": true,
+        "thinkingFormat": "qwen-chat-template",
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "Mellum2.1-12B-A2.5B-Thinking-oQ4e-fp16",
+          "name": "Mellum2.1 12B-A2.5B Thinking oQ4e-fp16, quantized locally (oMLX)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "samplingParams": {
+            "temperature": 1.0,
+            "top_p": 1.0,
+            "top_k": 0,
+            "min_p": 0,
+            "presence_penalty": 0
           }
         }
       ]

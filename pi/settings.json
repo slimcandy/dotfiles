@@ -1,6 +1,6 @@
 {
   "defaultProvider": "omlx",
-  "defaultModel": "Qwen3.6-35B-A3B-oQ6e-mtp",
+  "defaultModel": "qwen3.6-35b-a3b-oQ6e-mtp",
   "defaultThinkingLevel": "medium",
   "enableInstallTelemetry": false,
   "packages": [
