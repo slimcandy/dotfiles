@@ -14,14 +14,14 @@
       },
       "models": [
         {
-          "id": "qwen3.6-35b-a3b-oQ6e-mtp",
-          "name": "Qwen3.6 35B-A3B oQ6e + MTP, quantized locally (oMLX)",
+          "id": "Qwen4-35B-A3B-oQ4e-mtp-local",
+          "name": "Qwen4 35B-A3B oQ4e + MTP, quantized locally (oMLX)",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 131072,
+          "contextWindow": 262144,
           "maxTokens": 32768,
           "cost": {
             "input": 0,
@@ -29,56 +29,41 @@
             "cacheRead": 0,
             "cacheWrite": 0
           },
+          "compat": {
+            "thinkingFormat": "chat-template",
+            "chatTemplateKwargs": {
+              "enable_thinking": {
+                "$var": "thinking.enabled"
+              },
+              "reasoning_effort": {
+                "$var": "thinking.effort",
+                "omitWhenOff": true
+              },
+              "preserve_thinking": true
+            }
+          },
+          "thinkingLevelMap": {
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": "xhigh"
+          },
           "samplingParams": {
-            "temperature": 0.6,
+            "temperature": 1.0,
             "top_p": 0.95,
             "top_k": 20,
             "min_p": 0,
-            "presence_penalty": 0
+            "presence_penalty": 0,
+            "repetition_penalty": 1.0
           },
           "samplingParamsByThinkingLevel": {
             "off": {
               "temperature": 0.7,
               "top_p": 0.8,
+              "top_k": 20,
               "presence_penalty": 1.5
             }
-          }
-        }
-      ]
-    },
-    "omlx-local": {
-      "name": "oMLX on this Mac",
-      "baseUrl": "http://127.0.0.1:8000/v1",
-      "api": "openai-completions",
-      "apiKey": "PASTE-THE-KEY-FROM-THIS-MAC'S-OMLX-ADMIN-PAGE",
-      "compat": {
-        "supportsReasoningEffort": true,
-        "thinkingFormat": "qwen-chat-template",
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens"
-      },
-      "models": [
-        {
-          "id": "Mellum2.1-12B-A2.5B-Thinking-oQ4e-fp16",
-          "name": "Mellum2.1 12B-A2.5B Thinking oQ4e-fp16, quantized locally (oMLX)",
-          "reasoning": true,
-          "input": [
-            "text"
-          ],
-          "contextWindow": 131072,
-          "maxTokens": 16384,
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "samplingParams": {
-            "temperature": 1.0,
-            "top_p": 1.0,
-            "top_k": 0,
-            "min_p": 0,
-            "presence_penalty": 0
           }
         }
       ]

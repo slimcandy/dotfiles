@@ -1,10 +1,13 @@
 {
   "defaultProvider": "omlx",
-  "defaultModel": "qwen3.6-35b-a3b-oQ6e-mtp",
-  "defaultThinkingLevel": "medium",
+  "defaultModel": "Qwen4-35B-A3B-oQ4e-mtp-local",
+  "defaultThinkingLevel": "off",
+  "hideThinkingBlock": true,
   "enableInstallTelemetry": false,
+  "terminal": {
+    "showTerminalProgress": true
+  },
   "packages": [
-    "npm:pi-web-access",
     "npm:cc-safety-net"
   ]
 }

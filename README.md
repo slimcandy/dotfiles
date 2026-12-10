@@ -1,6 +1,6 @@
 # dotfiles
 
-My dev setup: Homebrew apps, Claude Code (plugin marketplace + config), VSCodium and a local coding agent (pi + Qwen3.6 on oMLX, Mellum2.1 on the MacBook away from home).
+My dev setup: Homebrew apps, Claude Code (plugin marketplace + config), VSCodium and a local coding agent (pi + Qwen4 on oMLX).
 
 ## New machine
 
@@ -31,10 +31,9 @@ My dev setup: Homebrew apps, Claude Code (plugin marketplace + config), VSCodium
    claude plugin install quiet-tools@slimcandy
    ```
 
-4. Local coding agent: [pi](https://github.com/earendil-works/pi) on Qwen3.6-35B-A3B, served by
+4. Local coding agent: [pi](https://github.com/earendil-works/pi) on Qwen4-35B-A3B, served by
    [oMLX](https://github.com/jundot/omlx) from the Mac mini to any Mac on the home Wi-Fi.
-   See [Local coding agent](#local-coding-agent) for the server, the key and the MacBook,
-   and [Offline on the MacBook](#offline-on-the-macbook-mellum21) for a small model that runs on the MacBook itself.
+   See [Local coding agent](#local-coding-agent) for the server, the key and the MacBook.
 
 ## Layout
 
@@ -48,8 +47,8 @@ vscodium/settings.json            -> ~/Library/Application Support/VSCodium/User
 fish/config.fish                  -> ~/.config/fish/config.fish
 fish/conf.d/no-telemetry.fish     -> ~/.config/fish/conf.d/: telemetry opt-outs (brew, gh, Next.js, ...)
 starship/starship.toml            -> ~/.config/starship.toml (needs a Nerd Font)
-pi/                               -> ~/.pi/agent/ on every Mac: pi with Qwen3.6-35B-A3B on the Mac mini's oMLX, Mellum2.1 on this Mac's own
-omlx/                             oMLX settings, copied into ~/.omlx (no key in them): settings.json on the Mac mini only, model_settings.json on both
+pi/                               -> ~/.pi/agent/ on every Mac: pi with Qwen4-35B-A3B on the Mac mini's oMLX
+omlx/                             oMLX settings, copied into ~/.omlx (no key in them): for the Mac mini
 Brewfile                          brew formulae, casks, VSCodium extensions, global npm packages
 ```
 
@@ -59,27 +58,11 @@ GUI apps (Steam, Screen Studio, ...) are set in their own preferences.
 
 ## Local coding agent
 
-Three layers, one model for every Mac at home (and a small one for the MacBook away from home, [below](#offline-on-the-macbook-mellum21)):
+Three layers, one model for every Mac at home:
 
-- **Qwen3.6-35B-A3B**, oQ6e with its MTP head, quantized on the Mac mini by oMLX itself from Qwen's original weights ([Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B)), 28 GB. A mixture of experts: 35B parameters, 3B used per token, so it's fast on a Mac. The MTP head guesses the next tokens and the model checks them in one step.
+- **Qwen4-35B-A3B**, oQ4e with its MTP head, quantized on the Mac mini by oMLX itself from Qwen's original weights ([Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)), 35 GB. A mixture of experts: 35B parameters, 3B used per token, so it's fast on a Mac. The MTP head guesses the next tokens and the model checks them in one step.
 - **[oMLX](https://github.com/jundot/omlx)** serves it from the Mac mini M4 Pro (64 GB) on `mac-mini-m4-pro.local:8000`.
 - **[pi](https://github.com/earendil-works/pi)** runs on each Mac, edits that Mac's files and sends only the prompts to the Mac mini. At home the MacBook Pro M2 with 16 GB doesn't run a model at all.
-
-In a 30-minute benchmark (pi building a whole Next.js site from one prompt, Mac mini M4 Pro):
-
-| Model files | Server | Result | Time | Generation | Model memory |
-|---|---|---|---|---|---|
-| oQ6e-mtp quantized locally, MTP on | oMLX 0.8.2 | builds | **8.3 min** | **94 tokens/s** | 36 GB |
-| oQ6e-mtp by Jundot, MTP on | oMLX 0.7.3 | builds | 11.2 min | 86 tokens/s | 37 GB |
-| oQ6e-mtp by Jundot, MTP off | oMLX 0.7.3 | builds | 10.6 min | 60 tokens/s | 35 GB |
-| lmstudio-community 6-bit | oMLX 0.7.3 | builds | 10.7 min | 66 tokens/s | 34 GB |
-| lmstudio-community 6-bit | LM Studio | builds | 14.9 min | 51 tokens/s | 37 GB |
-
-Same prompt, same pi. The local quant (same format as [Jundot's upload](https://huggingface.co/Jundot/Qwen3.6-35B-A3B-oQ6e-mtp), on a newer oMLX) keeps the same 89 % MTP acceptance;
-in oMLX's accuracy benchmark it scored 79 % MMLU, 86 % TruthfulQA, 94.5 % HumanEval, 93 % GSM8K and 61 % MMLU-Pro.
-MTP makes generation 30 % faster for 3 GB more memory; the MTP run's agent did more work (77 tool calls, not 35), so its total time isn't shorter.
-oQ6e alone is a little slower than plain 6-bit. lmstudio-community's builds can't use MTP: the conversion drops the head.
-The 8-bit build was slower, 47 tokens/s, for no gain in the result. Qwen3.8-27B, a dense model, ran at 15 tokens/s. Ornith-1.5-35B, quantized the same way, didn't finish in 30 minutes and scored lower on all five accuracy tests.
 
 ### Server: Mac mini
 
@@ -96,9 +79,12 @@ The 8-bit build was slower, 47 tokens/s, for no gain in the result. Qwen3.8-27B,
 3. Open the admin page, <http://127.0.0.1:8000/admin>. It asks you to create the API key. Copy it, open `~/.pi/agent/models.json`
    in any editor and paste it over `PASTE-THE-KEY-FROM-THE-OMLX-ADMIN-PAGE`.
 
-4. Make the model in the admin page. Download `Qwen/Qwen3.6-35B-A3B` with the Hugging Face downloader (about 70 GB), then quantize it in the oQ section:
-   level oQ6e, keep the MTP head. It takes about 20 minutes and lands in `~/.omlx/models/qwen3.6-35b-a3b-oQ6e-mtp` (28 GB).
-   Move the original to the Trash afterwards.
+4. Make the model. Download `Qwen/Qwen4-35B-A3B` with the Hugging Face downloader, then quantize it with oMLX's oQ:
+   level oQ4e, keep the MTP head (about an hour). In oMLX 0.8.5 the admin page's quantizer fails on this model
+   ("contains custom code"), so it was run through oMLX's bundled Python with Trust Remote Code. The ready-made
+   [mlx-community/Qwen4-35B-A3B-oQ4e-mtp](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp) tested the same.
+   Either way the folder in `~/.omlx/models/` must be named `Qwen4-35B-A3B-oQ4e-mtp-local`, the id that pi and
+   `model_settings.json` use. Move the original to the Trash afterwards.
 
 oMLX fills in everything the two files leave out with its defaults. The key lives only in `~/.omlx/settings.json`, which is never copied back into this repo.
 
@@ -113,38 +99,6 @@ That's all: `models.json` is the same on both Macs, apart from the key. The Mac 
 Optional: give each Mac its own key, so a lost MacBook can be cut off alone. Make it as a sub-key in the admin page.
 If `mac-mini-m4-pro.local` doesn't resolve, use the Mac mini's IP in `baseUrl`. Away from home there is no model.
 
-### Offline on the MacBook: Mellum2.1
-
-Away from the home Wi-Fi the MacBook runs its own small model:
-**Mellum2.1-12B-A2.5B-Thinking** by JetBrains ([JetBrains/Mellum2.1-12B-A2.5B-Thinking](https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking)),
-a thinking model, mixture of experts with 12B parameters, 2.5B used per token. Quantized on the Mac mini by oMLX: oQ4e
-(oQ4 + imatrix), dtype float16 because the M2 has no native bf16, 6.8 GB on disk. No MTP: oMLX doesn't support it for
-this architecture. It fits the MacBook without raising the memory limit: 8–9 GB with up to 64K of context, out of the
-~9.3 GB oMLX gets on a 16 GB Mac.
-
-1. Install oMLX on the MacBook and copy only the model settings (not `settings.json`, which opens the server to the network):
-
-   ```sh
-   mkdir -p ~/.omlx/models && cp dotfiles/omlx/model_settings.json ~/.omlx/
-   ```
-
-2. AirDrop the folder `~/.omlx/models/Mellum2.1-12B-A2.5B-Thinking-oQ4e-fp16` from the Mac mini into `~/.omlx/models/` on the MacBook.
-   To make it again: in the Mac mini's admin page download `JetBrains/Mellum2.1-12B-A2.5B-Thinking` (24 GB), quantize at oQ4,
-   enhanced on, dtype float16 (11 minutes), then move the original to the Trash.
-3. Open oMLX on the MacBook, create its key in <http://127.0.0.1:8000/admin> and paste it into `~/.pi/agent/models.json`
-   over `PASTE-THE-KEY-FROM-THIS-MAC'S-OMLX-ADMIN-PAGE` (provider `omlx-local`). On the Mac mini paste the same key as for `omlx`.
-4. Pick it in pi with `/model` (or `pi --provider omlx-local --model Mellum2.1-12B-A2.5B-Thinking-oQ4e-fp16`).
-
-What to expect, measured on the Mac mini (same benchmark as Qwen above, plus oMLX's own tests):
-
-- 110 tokens/s at a short context, 67 at 64K. The MacBook has less memory bandwidth (M2 100 GB/s, M2 Pro 200, M4 Pro 273),
-  so expect about 40 tokens/s on an M2 and 75 on an M2 Pro (estimated, not measured on the MacBook).
-- oMLX's accuracy tests with thinking off: 59 % MMLU, 56 % TruthfulQA, 86 % HumanEval, 72 % GSM8K, 43 % MMLU-Pro.
-  Thinking off hurts this thinking-only model more than Qwen.
-- **It did not finish the site benchmark**, at any setting tried (oQ4 at temperature 0.6 and 1.0, and the full bf16 original):
-  when it writes a whole file through pi's `write` tool it breaks the JSON escaping, oMLX drops the call, and pi stops after
-  a minute. Use it for questions, short code and small edits on the go, not to build a project from scratch.
-
 ### Security
 
 - oMLX refuses to listen on the network without an API key, and answers 401 to anyone without one.
@@ -157,52 +111,39 @@ What to expect, measured on the Mac mini (same benchmark as Qwen above, plus oML
 
 **oMLX** (`omlx/`):
 
-- Context 262,144 tokens, the model's full window. It's only a limit: memory goes to the context actually used, and oMLX's own context benchmark fits all 262K on this Mac. pi stops at 131K (see below).
-- Lightning MTP on (`mtp_enabled`): in the benchmark 89 % of the guessed tokens were accepted, 3.3 tokens per step. It speeds up one request at a time (parallel requests usually decode without it) and turns itself off for requests with presence or repetition penalties.
-- Prompt processing stays on the GPU: oMLX's own ANE prefill test on this Mac recommends it over the Neural Engine (`qwen35_ane_prefill_enabled` off).
-- Qwen's sampling for precise coding: temperature 0.6, top_p 0.95, top_k 20, min_p 0, presence_penalty 0, repetition_penalty 1.0. They're set twice, on the model (`model_settings.json`) and as the server's Default Profile (`sampling` in `settings.json`), so the admin page shows the same numbers everywhere. pi also sends them with every request, and the request wins.
-- `preserve_thinking`: earlier turns keep their reasoning, as Qwen recommends for agents. It also keeps each request a prefix of the next, so the cache hits.
-- 8 GB in-memory cache on top of the SSD cache. Measured on a 21K-token context: a cache hit takes 0.3 s (2.2 s from the SSD alone, 0.7 s in LM Studio). After a restart the SSD cache still answers in 2.2 s, where LM Studio reads the whole context again (28 s).
-  One 11-minute agent run writes 2–3 GB of cache to the SSD, so a working day is tens of GB: about 1 % of a typical 2 TB SSD's rated endurance per year.
-  `hot_cache_write_through` stays off, so blocks reach the SSD only when they leave the memory cache.
+- Context 262,144 tokens. It's only a limit: memory goes to the context actually used.
+- Lightning MTP on (`mtp_enabled`).
+- `qwen4_ple_ssd_offload` on: Qwen4's per-layer embeddings are read from the SSD.
+- `trust_remote_code` on: oMLX may run the Python files that come in the model's folder.
+- Sampling: temperature 1.0, top_p 0.95, top_k 20, min_p 0, presence_penalty 0, repetition_penalty 1.0. pi also sends its own with every request, and the request wins. The server's Default Profile (`sampling` in `settings.json`) is for models without settings of their own.
+- `preserve_thinking`: earlier turns keep their reasoning. It also keeps each request a prefix of the next, so the cache hits.
+- The model unloads after 30 idle minutes (`ttl_seconds`).
+- 8 GB in-memory cache on top of the SSD cache. `hot_cache_write_through` stays off, so blocks reach the SSD only when they leave the memory cache.
 - Up to 8 requests at once (oMLX's default), so the Mac mini and the MacBook can work at the same time; they share the GPU, so each runs slower.
-
-**oMLX, Mellum2.1** (`omlx/model_settings.json`): JetBrains' agentic setting. Their agentic benchmarks (in pi, with shell and
-file tools) ran with the model's default sampling, temperature 1.0 with no top_p / top_k cut (here `top_p` 1.0, `top_k` 0 = off),
-up to 16K tokens per turn (`max_tokens` 16,384) and the full 131,072-token window. No `preserve_thinking`: Mellum's chat
-template keeps the reasoning of the current turn's tool calls on its own and has no such option.
 
 **pi** (`pi/`):
 
-- `thinkingFormat: "qwen-chat-template"` sends Qwen's own `enable_thinking` and `preserve_thinking`. Thinking really turns off with `/thinking off` (or `--thinking off`), which LM Studio ignored. Off, pi switches to Qwen's non-thinking sampling (temperature 0.7, top_p 0.8, presence_penalty 1.5); that penalty turns MTP off, but those answers are short anyway.
+- Thinking is off by default and thinking blocks are hidden (`defaultThinkingLevel`, `hideThinkingBlock`).
+- `chatTemplateKwargs` sends Qwen's own `enable_thinking`, `reasoning_effort` and `preserve_thinking`. The levels are off, low, high and xhigh. With thinking off, pi switches to temperature 0.7, top_p 0.8, presence_penalty 1.5, as Qwen's model card recommends. MTP stays on with that penalty (oMLX 0.8.5), at slightly lower speed.
 - `supportsDeveloperRole: false`: Qwen's chat template has no developer role.
-- Two providers: `omlx` is the Mac mini (Qwen3.6), `omlx-local` is whatever oMLX runs on this Mac (Mellum2.1 on the MacBook).
-  Same chat template family (`<think>`, Hermes-style tool calls), so the same `compat` block works for both.
-  Mellum's `maxTokens` is 16,384, text only (no images).
-- `contextWindow` 131,072, half the server's limit: pi compacts the session before it gets there. Past ~100K every cache miss means minutes of rereading (oMLX's context benchmark averages 196 tokens/s over 262K) and the model loses details in the middle. `maxTokens` 32,768.
+- `contextWindow` 262,144, the same as the server's limit. `maxTokens` 32,768.
 - `packages` lists npm packages, which pi installs on its first start:
-  - [`pi-web-access`](https://www.npmjs.com/package/pi-web-access): web search, page fetch and PDF text,
-    no API key needed. Searches go to Exa's hosted service by default.
   - [`cc-safety-net`](https://www.npmjs.com/package/cc-safety-net): blocks `rm -rf`, `git reset --hard`,
     `git push --force`, `curl … | bash`, and reading `.env` files or SSH keys.
 - `pi/mcp.json`: the Safari MCP. Enable it once: Safari → Settings → Advanced → Show features for web developers,
   then Develop → Allow Remote Automation, then `safaridriver --enable`.
-- `pi/extensions/`:
-  - `todo`, `plan-mode` (`/plan` or Ctrl+Alt+P: read-only exploration, then a plan to approve) and
-    `questionnaire` (multiple-choice questions to you), copied from pi's examples (MIT).
-  - `sound.ts`: the same sounds as the Claude Code `kit` plugin. Hero plays when pi finishes,
-    Blow when it asks a question.
+- `pi/extensions/sound.ts`: Hero plays when pi finishes, as in the Claude Code `kit` plugin.
 
 ### Getting the most out of it
 
-- **Thinking on** (the default, medium) for anything with several steps; **`/thinking off`** for quick edits and questions: answers start at once.
-- **Give the whole task up front**, as one spec. The benchmark's best runs were single prompts with a clear "done" (`npm run build` passes).
+- **Thinking off** (the default) for quick edits and questions: answers start at once. **`/thinking high`** for anything with several steps.
+- **Give the whole task up front**, as one spec. Say what "done" means (`npm run build` passes).
 - **Screenshots work**: the model reads images, so paste a broken layout instead of describing it.
 - **Resume, don't restart**: `pi -c` continues the last session, and oMLX's SSD cache makes the old context cheap even the next day.
-- **No subagents.** On one GPU with one model they take turns instead of working in parallel. In the benchmark, the run with subagents broke the page and took 29 minutes; the winning run used none.
+- **No subagents.** On one GPU with one model they take turns instead of working in parallel.
 - **One model on the Mac mini.** Don't load a second model (or run LM Studio) next to it: macOS gives the GPU about 75% of RAM.
 - **Check the dashboard** at `http://127.0.0.1:8000/admin`: tokens per second, memory, cache use, keys.
-- **Review what it builds.** In the benchmark every finished site still needed 4–7 small fixes, most often dead image URLs and a modal that Escape didn't close.
+- **Review what it builds.** Check image URLs and keyboard behaviour in the browser.
 - Claude Code agents become pi skills that point at the agent file, so the instructions live in one place.
   Put `.pi/skills/<name>/SKILL.md` in the project:
 

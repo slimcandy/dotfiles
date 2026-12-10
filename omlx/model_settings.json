@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 3,
   "models": {
-    "qwen3.6-35b-a3b-oQ6e-mtp": {
-      "temperature": 0.6,
+    "Qwen4-35B-A3B-oQ4e-mtp-local": {
+      "temperature": 1.0,
       "top_p": 0.95,
       "top_k": 20,
       "min_p": 0.0,
@@ -10,21 +10,13 @@
       "repetition_penalty": 1.0,
       "max_context_window": 262144,
       "max_tokens": 32768,
+      "enable_thinking": true,
       "preserve_thinking": true,
       "mtp_enabled": true,
+      "qwen4_ple_ssd_offload": true,
+      "ttl_seconds": 1800,
+      "trust_remote_code": true,
       "is_default": true
-    },
-    "Mellum2.1-12B-A2.5B-Thinking-oQ4e-fp16": {
-      "temperature": 1.0,
-      "top_p": 1.0,
-      "top_k": 0,
-      "min_p": 0.0,
-      "presence_penalty": 0.0,
-      "repetition_penalty": 1.0,
-      "max_context_window": 131072,
-      "max_tokens": 16384,
-      "preserve_thinking": false,
-      "mtp_enabled": false
     }
   }
 }
